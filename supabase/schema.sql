@@ -177,12 +177,12 @@ language sql
 stable
 security definer
 set search_path = ''
-as $
+as $$
   select exists (
     select 1 from public.group_members gm
     where gm.group_id = p_group_id and gm.user_id = (select auth.uid())
   );
-$;
+$$;
 
 create or replace function public.are_groupmates(p_profile_id uuid)
 returns boolean
@@ -190,7 +190,7 @@ language sql
 stable
 security definer
 set search_path = ''
-as $
+as $$
   select
     p_profile_id = (select auth.uid())
     or exists (
@@ -200,7 +200,7 @@ as $
       where mine.user_id = (select auth.uid())
         and theirs.user_id = p_profile_id
     );
-$;
+$$;
 
 revoke all on function public.is_group_member(uuid) from public, anon;
 revoke all on function public.are_groupmates(uuid) from public, anon;
