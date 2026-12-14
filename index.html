@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101426">
+  <meta name="description" content="connectU — a workspace for group assignments.">
+  <title>connectU — Work better together</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0"></script>
+  <script src="js/config.js"></script>
+  <script src="js/app.js" defer></script>
+</head>
+<body>
+  <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
+  <main class="shell">
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="connectU home"><span class="brand-symbol">c<span>U</span></span><span>connectU</span></a>
+      <div class="top-actions"><span class="secure-label"><i></i> Private group spaces</span><button class="button button-ghost hidden" id="signoutBtn">Sign out</button></div>
+    </header>
+
+    <section class="auth-view" id="authView">
+      <div class="hero-copy">
+        <span class="eyebrow">YOUR GROUP WORKSPACE</span>
+        <h1>Good work<br><span>happens together.</span></h1>
+        <p>Bring your group together. Share ideas, keep conversations in one place and make progress on assignments.</p>
+        <div class="hero-points"><span>✳ Built for group assignments</span><span>✳ Simple, focused collaboration</span></div>
+      </div>
+      <section class="auth-card">
+        <div class="auth-tabs"><button class="auth-tab active" data-mode="signin">Sign in</button><button class="auth-tab" data-mode="signup">Create account</button></div>
+        <div class="card-heading"><h2 id="authTitle">Welcome back</h2><p id="authSubtitle">Sign in to continue to your groups.</p></div>
+        <form id="authForm">
+          <label class="field-label" for="displayName" id="nameLabel" hidden>Your name</label>
+          <input class="field hidden" id="displayName" type="text" maxlength="50" autocomplete="name" placeholder="e.g. Alex Smith">
+          <label class="field-label" for="email">Email address</label>
+          <input class="field" id="email" type="email" autocomplete="email" placeholder="you@example.com" required>
+          <label class="field-label" for="password">Password</label>
+          <input class="field" id="password" type="password" autocomplete="current-password" minlength="8" placeholder="At least 8 characters" required>
+          <button class="button button-primary button-wide" id="authSubmit" type="submit">Sign in <span>→</span></button>
+        </form>
+        <p class="form-message" id="authMessage" role="status"></p>
+        <p class="fine-print">By continuing, you agree to use connectU respectfully and keep your group spaces appropriate.</p>
+      </section>
+    </section>
+
+    <section class="app-view hidden" id="appView">
+      <div class="welcome-row"><div><span class="eyebrow">YOUR WORKSPACE</span><h1>Hey, <span id="userName">there</span>.</h1><p>What are we working on today?</p></div><div class="avatar" id="userAvatar">U</div></div>
+      <div class="dashboard-grid">
+        <section class="panel groups-panel">
+          <div class="panel-heading"><div><span class="eyebrow">COLLABORATE</span><h2>Your groups</h2></div><span class="count-pill" id="groupCount">0</span></div>
+          <div class="group-list" id="groupList"><div class="empty-state"><div class="empty-icon">▦</div><h3>Your groups will appear here</h3><p>Create a group for an assignment or join one with an invitation key.</p></div></div>
+          <div class="panel-actions"><button class="button button-primary" id="createGroupBtn">＋ Create a group</button><button class="button button-secondary" id="joinGroupBtn">Enter invite key</button></div>
+        </section>
+        <aside class="side-column">
+          <section class="panel tip-panel"><div class="mini-icon">✦</div><h3>Better together.</h3><p>Keep assignment conversations and your group in one focused space.</p></section>
+          <section class="panel invite-panel"><span class="eyebrow">HAVE AN INVITE?</span><h3>Join your team</h3><p>Enter the one-time key shared by your group owner.</p><button class="text-button" id="joinGroupLink">Use an invitation key <span>→</span></button></section>
+        </aside>
+      </div>
+    </section>
+
+    <section class="group-view hidden" id="groupView">
+      <button class="back-link" id="backToGroups">← All groups</button>
+      <div class="group-header"><div><span class="eyebrow">GROUP WORKSPACE</span><h1 id="activeGroupName">Group name</h1><p id="activeGroupDescription"></p></div><button class="button button-secondary" id="inviteBtn">＋ Invite someone</button></div>
+      <div class="conversation panel">
+        <div class="conversation-heading"><div><span class="online-dot"></span><strong>Group conversation</strong></div><span class="muted" id="memberCount"></span></div>
+        <div class="messages" id="messages"><div class="empty-state compact"><h3>Start the conversation</h3><p>Share an idea, ask a question or plan your next step.</p></div></div>
+        <form class="message-form" id="messageForm"><input id="messageInput" maxlength="4000" placeholder="Write a message…" autocomplete="off" required><button class="send-button" type="submit" aria-label="Send message">↑</button></form>
+        <p class="message-note">Be kind, stay on topic and keep private information out of group chats.</p>
+      </div>
+    </section>
+
+    <footer><span>connectU <b>·</b> Part of the SchoolSphere ecosystem</span><span>Work better, together.</span></footer>
+  </main>
+
+  <dialog class="modal" id="actionModal">
+    <form method="dialog" class="modal-close-row"><button class="icon-button" aria-label="Close">×</button></form>
+    <div id="modalContent"></div>
+  </dialog>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
