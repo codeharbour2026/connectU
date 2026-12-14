@@ -42,7 +42,7 @@ create table if not exists public.group_invites (
 create table if not exists public.messages (
   id uuid primary key default gen_random_uuid(),
   group_id uuid not null references public.groups(id) on delete cascade,
-  sender_id uuid not null references auth.users(id) on delete cascade,
+  sender_id uuid not null references public.profiles(id) on delete cascade,
   body text not null check (char_length(body) between 1 and 4000),
   created_at timestamptz not null default now()
 );
@@ -169,6 +169,44 @@ begin
 end;
 $$;
 
+-- Small SECURITY DEFINER predicates avoid recursive RLS when policies
+-- need to inspect group_members or profiles. They only answer membership questions.
+create or replace function public.is_group_member(p_group_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $
+  select exists (
+    select 1 from public.group_members gm
+    where gm.group_id = p_group_id and gm.user_id = (select auth.uid())
+  );
+$;
+
+create or replace function public.are_groupmates(p_profile_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $
+  select
+    p_profile_id = (select auth.uid())
+    or exists (
+      select 1
+      from public.group_members mine
+      join public.group_members theirs on theirs.group_id = mine.group_id
+      where mine.user_id = (select auth.uid())
+        and theirs.user_id = p_profile_id
+    );
+$;
+
+revoke all on function public.is_group_member(uuid) from public, anon;
+revoke all on function public.are_groupmates(uuid) from public, anon;
+grant execute on function public.is_group_member(uuid) to authenticated;
+grant execute on function public.are_groupmates(uuid) to authenticated;
+
 -- Row Level Security: every exposed table is protected.
 alter table public.profiles enable row level security;
 alter table public.groups enable row level security;
@@ -179,16 +217,7 @@ alter table public.messages enable row level security;
 drop policy if exists "Profiles visible to self and groupmates" on public.profiles;
 create policy "Profiles visible to self and groupmates"
 on public.profiles for select to authenticated
-using (
-  id = (select auth.uid())
-  or exists (
-    select 1
-    from public.group_members mine
-    join public.group_members theirs on theirs.group_id = mine.group_id
-    where mine.user_id = (select auth.uid())
-      and theirs.user_id = profiles.id
-  )
-);
+using (public.are_groupmates(id));
 
 drop policy if exists "Users update own profile" on public.profiles;
 create policy "Users update own profile"
@@ -199,12 +228,7 @@ with check (id = (select auth.uid()));
 drop policy if exists "Members can view their groups" on public.groups;
 create policy "Members can view their groups"
 on public.groups for select to authenticated
-using (
-  exists (
-    select 1 from public.group_members gm
-    where gm.group_id = groups.id and gm.user_id = (select auth.uid())
-  )
-);
+using (public.is_group_member(id));
 
 drop policy if exists "Owners can update their groups" on public.groups;
 create policy "Owners can update their groups"
@@ -220,13 +244,7 @@ using (owner_id = (select auth.uid()));
 drop policy if exists "Members can view group membership" on public.group_members;
 create policy "Members can view group membership"
 on public.group_members for select to authenticated
-using (
-  exists (
-    select 1 from public.group_members mine
-    where mine.group_id = group_members.group_id
-      and mine.user_id = (select auth.uid())
-  )
-);
+using (public.is_group_member(group_id));
 
 drop policy if exists "Owners can view their invitations" on public.group_invites;
 create policy "Owners can view their invitations"
@@ -241,22 +259,14 @@ using (
 drop policy if exists "Members can read group messages" on public.messages;
 create policy "Members can read group messages"
 on public.messages for select to authenticated
-using (
-  exists (
-    select 1 from public.group_members gm
-    where gm.group_id = messages.group_id and gm.user_id = (select auth.uid())
-  )
-);
+using (public.is_group_member(group_id));
 
 drop policy if exists "Members can send messages as themselves" on public.messages;
 create policy "Members can send messages as themselves"
 on public.messages for insert to authenticated
 with check (
   sender_id = (select auth.uid())
-  and exists (
-    select 1 from public.group_members gm
-    where gm.group_id = messages.group_id and gm.user_id = (select auth.uid())
-  )
+  and public.is_group_member(group_id)
 );
 
 -- Restrict RPC execution to signed-in users. These SECURITY DEFINER functions
